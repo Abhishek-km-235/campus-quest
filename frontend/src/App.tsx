@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { LocationItem, PathwayItem, NavigationMode } from './types';
-import { api } from './api';
+import { api, setCachedGraph } from './api';
 import { Sidebar, PageId } from './components/Sidebar';
 import { DashboardPage } from './pages/DashboardPage';
 import { NavigatorPage } from './pages/NavigatorPage';
@@ -36,17 +36,45 @@ export function App() {
     }
   }, [darkMode]);
 
-  // Fetch campus graph data
+  // Static fallback data (used when backend is unreachable, e.g. on Vercel)
+  const STATIC_LOCATIONS: LocationItem[] = [
+    { id: 1, name: 'Main Gate',   description: 'Primary campus entrance and transit drop-off point.', icon: 'door-open',      x_position: 120, y_position: 240, category: 'Entrance'  },
+    { id: 2, name: 'MCA Block',   description: 'Department of Computer Applications and postgraduate labs.', icon: 'graduation-cap', x_position: 300, y_position: 130, category: 'Academic'  },
+    { id: 3, name: 'CSE Block',   description: 'Computer Science & Engineering block and faculty rooms.', icon: 'laptop',         x_position: 300, y_position: 350, category: 'Academic'  },
+    { id: 4, name: 'Library',     description: 'Central Campus Library, study spaces & e-resource center.', icon: 'book-open',      x_position: 480, y_position: 240, category: 'Resource'  },
+    { id: 5, name: 'Auditorium',  description: 'Main Convention Hall for university events and symposiums.', icon: 'mic',            x_position: 660, y_position: 130, category: 'Cultural'  },
+  ];
+
+  const STATIC_PATHWAYS: PathwayItem[] = [
+    { id: 1, source_location_id: 1, destination_location_id: 2, distance: 100, traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'Main Gate', destination_name: 'MCA Block'  },
+    { id: 2, source_location_id: 1, destination_location_id: 3, distance: 150, traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'Main Gate', destination_name: 'CSE Block'  },
+    { id: 3, source_location_id: 2, destination_location_id: 4, distance: 80,  traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'MCA Block', destination_name: 'Library'    },
+    { id: 4, source_location_id: 3, destination_location_id: 4, distance: 50,  traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'CSE Block', destination_name: 'Library'    },
+    { id: 5, source_location_id: 2, destination_location_id: 5, distance: 120, traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'MCA Block', destination_name: 'Auditorium' },
+    { id: 6, source_location_id: 4, destination_location_id: 5, distance: 60,  traffic_level: 'LOW',  is_open: true, surface_type: 'Paved Walkway', source_name: 'Library',   destination_name: 'Auditorium' },
+  ];
+
+  // Fetch campus graph data, fall back to static demo data if API unavailable
   const fetchData = async () => {
     try {
       const [locs, paths] = await Promise.all([
         api.getLocations(),
         api.getPathways(),
       ]);
-      setLocations(locs);
-      setPathways(paths);
+      if (locs.length > 0) {
+        setLocations(locs);
+        setPathways(paths);
+        setCachedGraph(locs, paths);
+      } else {
+        setLocations(STATIC_LOCATIONS);
+        setPathways(STATIC_PATHWAYS);
+        setCachedGraph(STATIC_LOCATIONS, STATIC_PATHWAYS);
+      }
     } catch (e) {
-      console.error('Error fetching campus data:', e);
+      console.error('Backend unreachable – using static demo data:', e);
+      setLocations(STATIC_LOCATIONS);
+      setPathways(STATIC_PATHWAYS);
+      setCachedGraph(STATIC_LOCATIONS, STATIC_PATHWAYS);
     } finally {
       setIsLoadingData(false);
     }

@@ -7,8 +7,17 @@ import {
   AnalyticsData,
   TrafficLevel
 } from './types';
+import { computeRouteLocally } from './dijkstra';
 
 const API_BASE = '/api';
+
+// Shared in-memory cache of locations/pathways for offline route calculation
+let _cachedLocations: LocationItem[] = [];
+let _cachedPathways: PathwayItem[] = [];
+export function setCachedGraph(locs: LocationItem[], paths: PathwayItem[]) {
+  _cachedLocations = locs;
+  _cachedPathways = paths;
+}
 
 export const api = {
   // Locations
@@ -116,20 +125,26 @@ export const api = {
 
   // Routes
   async calculateRoute(startId: number, destId: number, mode: NavigationMode): Promise<RouteResponse> {
-    const res = await fetch(`${API_BASE}/route/calculate`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        start_location_id: startId,
-        destination_location_id: destId,
-        mode,
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ detail: 'Route calculation failed' }));
-      throw new Error(err.detail || 'Route calculation failed');
+    try {
+      const res = await fetch(`${API_BASE}/route/calculate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          start_location_id: startId,
+          destination_location_id: destId,
+          mode,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: 'Route calculation failed' }));
+        throw new Error(err.detail || 'Route calculation failed');
+      }
+      return res.json();
+    } catch (e) {
+      // Backend unreachable – run Dijkstra locally in the browser
+      console.warn('Backend unavailable, running Dijkstra locally:', e);
+      return computeRouteLocally(startId, destId, _cachedLocations, _cachedPathways, mode);
     }
-    return res.json();
   },
 
   // ML Prediction
