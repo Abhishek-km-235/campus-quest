@@ -180,11 +180,11 @@ export const NavigatorPage: React.FC<NavigatorPageProps> = ({
       const deltaSec = (now - lastTimeRef.current) / 1000;
       lastTimeRef.current = now;
 
-      const simulationSpeedMultiplier = 2.2;
+      const simulationSpeedMultiplier = 15.0;
 
       if (currentStepIdx < totalSteps) {
         const currentStep = steps[currentStepIdx];
-        const stepDuration = Math.max(1.0, currentStep.time_seconds / simulationSpeedMultiplier);
+        const stepDuration = Math.max(0.5, currentStep.time_seconds / simulationSpeedMultiplier);
         const progressIncrement = deltaSec / stepDuration;
 
         setStepProgress((prevProgress) => {

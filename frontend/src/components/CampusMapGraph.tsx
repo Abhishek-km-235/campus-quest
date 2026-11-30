@@ -3,7 +3,7 @@ import { LocationItem, PathwayItem, RouteResult } from '../types';
 import { 
   Building2, GraduationCap, Laptop, BookOpen, Mic, Utensils, 
   Car, Landmark, FlaskConical, Home, Trophy, ZoomIn, ZoomOut, RotateCcw, 
-  Navigation, MapPin
+  MapPin
 } from 'lucide-react';
 
 interface CampusMapGraphProps {
@@ -533,22 +533,19 @@ export const CampusMapGraph: React.FC<CampusMapGraphProps> = ({
           );
         })}
 
-        {/* 3. ROCK-SOLID ANIMATED CHARACTER MARKER */}
+        {/* 3. ANIMATED MOVING BALL MARKER */}
         {characterPos && (
           <g
             transform={`translate(${characterPos.x}, ${characterPos.y})`}
             className="pointer-events-none"
             style={{ willChange: 'transform' }}
           >
-            <circle r="22" className="fill-amber-400/20 stroke-amber-400/40" strokeWidth="1.5" />
+            <circle r="18" className="fill-amber-400/25 stroke-amber-400/50" strokeWidth="1.5" />
             <circle
-              r="15"
+              r="10"
               className="fill-amber-500 stroke-white dark:stroke-slate-900 shadow-md"
-              strokeWidth="2"
+              strokeWidth="2.5"
             />
-            <g transform="translate(-7, -7)" className="text-white">
-              <Navigation className="w-3.5 h-3.5 fill-white" />
-            </g>
           </g>
         )}
       </svg>
